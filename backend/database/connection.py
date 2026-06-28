@@ -14,32 +14,27 @@ from backend.utils.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+from mongomock_motor import AsyncMongoMockClient
+
 # Module-level client — initialised once at startup, closed at shutdown
-_client: AsyncIOMotorClient | None = None
+_client: AsyncMongoMockClient | None = None
 
 
 async def connect_db() -> None:
     """Open the MongoDB connection. Called from FastAPI lifespan startup."""
     global _client
     settings = get_settings()
-    logger.info("Connecting to MongoDB at %s", settings.mongodb_url)
-    _client = AsyncIOMotorClient(
-        settings.mongodb_url,
-        serverSelectionTimeoutMS=5000,
-        connectTimeoutMS=5000,
-    )
-    # Verify connectivity eagerly so startup fails fast on misconfiguration
-    await _client.admin.command("ping")
-    logger.info("MongoDB connection established — database: %s", settings.mongodb_db_name)
+    logger.info("Using in-memory mock MongoDB (mongomock) for demo purposes")
+    _client = AsyncMongoMockClient()
+    logger.info("MongoDB mock connection established — database: %s", settings.mongodb_db_name)
 
 
 async def close_db() -> None:
     """Close the MongoDB connection. Called from FastAPI lifespan shutdown."""
     global _client
     if _client is not None:
-        _client.close()
         _client = None
-        logger.info("MongoDB connection closed")
+        logger.info("MongoDB mock connection closed")
 
 
 def get_database() -> AsyncIOMotorDatabase:

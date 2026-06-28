@@ -81,7 +81,12 @@ class InferencePipeline:
         vectorizer = self._pipeline.named_steps["tfidf"]
         calibrated = self._pipeline.named_steps["clf"]
         # CalibratedClassifierCV wraps the LinearSVC — access base estimator
-        base_clf = calibrated.estimator if hasattr(calibrated, "estimator") else calibrated
+        if hasattr(calibrated, "calibrated_classifiers_") and calibrated.calibrated_classifiers_:
+            first_cc = calibrated.calibrated_classifiers_[0]
+            base_clf = first_cc.estimator if hasattr(first_cc, "estimator") else getattr(first_cc, "base_estimator", None)
+        else:
+            base_clf = calibrated.estimator if hasattr(calibrated, "estimator") else calibrated
+            
         self._explainer = ReviewExplainer(vectorizer=vectorizer, classifier=base_clf)
 
         self._is_loaded = True
